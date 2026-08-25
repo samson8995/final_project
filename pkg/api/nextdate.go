@@ -117,6 +117,10 @@ func NextDate(now time.Time, dstart string, repeat string) (string, error) {
 			}
 		}
 
+		if !hasValidMonthlyDate(days, negativeDays, months) {
+			return "", fmt.Errorf("invalid monthly rule")
+		}
+
 		for {
 			date = date.AddDate(0, 0, 1)
 			if !afterNow(date, now) || !months[int(date.Month())] {
@@ -173,4 +177,24 @@ func afterNow(date, now time.Time) bool {
 	d := time.Date(date.Year(), date.Month(), date.Day(), 0, 0, 0, 0, date.Location())
 	n := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
 	return d.After(n)
+}
+
+func hasValidMonthlyDate(days [32]bool, negativeDays [3]bool, months [13]bool) bool {
+	if negativeDays[1] || negativeDays[2] {
+		return true
+	}
+
+	for month := 1; month <= 12; month++ {
+		if !months[month] {
+			continue
+		}
+		lastDay := time.Date(2024, time.Month(month)+1, 0, 0, 0, 0, 0, time.UTC).Day()
+		for day := 1; day <= lastDay; day++ {
+			if days[day] {
+				return true
+			}
+		}
+	}
+
+	return false
 }

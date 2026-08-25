@@ -2,12 +2,13 @@ package main
 
 import (
 	"bufio"
-	"final_project/pkg/api"
-	"final_project/pkg/db"
 	"fmt"
 	"net/http"
 	"os"
 	"strings"
+
+	"final_project/pkg/api"
+	"final_project/pkg/db"
 )
 
 func main() {
@@ -15,8 +16,7 @@ func main() {
 
 	dbFile := os.Getenv("TODO_DBFILE")
 	if dbFile == "" {
-		fmt.Println("TODO_DBFILE is not set")
-		return
+		dbFile = "scheduler.db"
 	}
 
 	err := db.Init(dbFile)
@@ -25,16 +25,16 @@ func main() {
 		fmt.Println("Error initializing database:", err)
 		return
 	}
+	defer db.Close()
 
 	port := os.Getenv("TODO_PORT")
 	if port == "" {
-		fmt.Println("TODO_PORT is not set")
-		return
+		port = "7540"
 	}
 	webDir := http.Dir("./web")
 	http.Handle("/", http.FileServer(webDir))
 
-	api.Init()
+	api.Init(os.Getenv("TODO_PASSWORD"))
 
 	err = http.ListenAndServe(":"+port, nil)
 	if err != nil {

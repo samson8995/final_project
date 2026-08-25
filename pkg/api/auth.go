@@ -7,7 +7,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"net/http"
-	"os"
 	"strings"
 	"time"
 )
@@ -24,32 +23,32 @@ type tokenClaims struct {
 func signinHandler(w http.ResponseWriter, r *http.Request) {
 	var req signinRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeJSON(w, map[string]string{"error": err.Error()})
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 		return
 	}
 
-	pass := os.Getenv("TODO_PASSWORD")
+	pass := authPassword
 	if req.Password != pass {
-		writeJSON(w, map[string]string{"error": "Неверный пароль"})
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "Неверный пароль"})
 		return
 	}
 
 	token, err := makeToken(pass)
 	if err != nil {
-		writeJSON(w, map[string]string{"error": err.Error()})
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
 	}
 
-	writeJSON(w, map[string]string{"token": token})
+	writeJSON(w, http.StatusOK, map[string]string{"token": token})
 }
 
 func auth(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		pass := os.Getenv("TODO_PASSWORD")
+		pass := authPassword
 		if pass != "" {
 			cookie, err := r.Cookie("token")
 			if err != nil || !validToken(cookie.Value, pass) {
-				http.Error(w, "Authentification required", http.StatusUnauthorized)
+				writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "Authentification required"})
 				return
 			}
 		}

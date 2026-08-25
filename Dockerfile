@@ -8,7 +8,7 @@ COPY go.mod go.sum ./
 RUN go mod download
 
 COPY . .
-RUN CGO_ENABLED=0 GOOS=linux go build -o /out/todo ./pkg/server
+RUN CGO_ENABLED=0 GOOS=linux go build -o /out/todo .
 
 FROM alpine:3.22
 
@@ -23,7 +23,6 @@ RUN mkdir -p /data
 COPY --from=builder /out/todo ./todo
 COPY web ./web
 
-EXPOSE 7540
 VOLUME ["/data"]
 
 CMD ["./todo"]
